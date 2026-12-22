@@ -2,7 +2,7 @@
 
 A small, reproducible research project investigating how reinforcement-learning policies behave when their environments become stochastic.
 
-**Current status — Phase 1:** Gymnasium GridWorld and tabular Q-learning baseline. **DQN, PPO and broader robustness experiments are planned, not implemented.** No experimental findings are claimed yet.
+The original 5×5 task measures learning over time. A [7×7 maze experiment](#maze-experiment) compares Q-learning, DQN, PPO and a random policy under a tighter deadline.
 
 ## Question
 How much does a Q-learning agent trained with deterministic transitions degrade when evaluated with probabilistic action slips?
@@ -28,7 +28,7 @@ python -m pytest -q
 python experiments/run_q_learning.py
 ```
 
-The experiment produces `results/raw/q_learning.csv`, with one row per evaluation checkpoint, seed and slip condition. Run the command yourself to generate real measurements; no numbers or plots are pre-populated.
+The experiment produces `results/raw/q_learning.csv`, with one row per evaluation checkpoint, seed and slip condition. The maze experiment writes to a separate directory.
 
 ## Analyze real experimental data
 
@@ -40,10 +40,47 @@ python experiments/analyze_results.py
 
 This produces `results/figures/summary.csv`, `learning_curves.png`, and `robustness_by_slip.png`. Error bars represent **standard deviation across seeds**, not confidence intervals. Figures are generated from the actual experiment CSV; they are not example outcomes.
 
-## What is actually evaluated?
+## Original 5×5 evaluation
 The training environment has slip probability 0. Evaluation uses the same map with slip probabilities 0, 0.1, 0.2 and 0.3. We report success rate, average episode return and episode length for each condition. This is a **transition-robustness test**, not evidence of generalization to unseen maps.
 
-See [research protocol](docs/research_plan.md) for limitations and the planned extension to DQN/PPO.
+At the final checkpoint all five seeds achieved 100% success across all four settings. Mean episode length still rose from 8.00 steps without slip to 11.85 at 30% slip. The 100-step deadline leaves ample room for recovery.
+
+## Maze experiment
+
+After installing the development dependencies, run either the lightweight comparison or all four policies.
+
+```bash
+python -m rrl.stress
+# Optional neural agents
+python -m pip install "stable-baselines3==2.9.2"
+python -m rrl.stress --deep
+```
+
+Each run writes raw.csv, summary.csv and comparison.png under `results/stress/baseline` or `results/stress/all`. The [reference measurements](docs/maze_runs.csv) contain one row per policy, seed and slip level.
+
+Two staggered walls force a detour. The shortest route takes 20 moves and the episode ends after 36. A slip rotates the chosen direction left or right with equal probability. A blocked move still costs a step. Reaching the goal on move 36 counts as success.
+
+Each learned policy trains for 20,000 interactions without slips on this maze. We freeze it and evaluate 100 episodes per seed at each of nine slip probabilities. Tabular ties are broken randomly. Neural agents use deterministic predictions. A uniform random policy provides a control. Evaluation starts with the same environment seed for each policy within a condition, though different episode lengths can desynchronize noise draws.
+
+The plot shows sample SD across five seed means. The CSV also reports approximate two-sided 95% Student t interval half-widths (4 degrees of freedom). With only five seeds, intervals can be unstable and zero observed variance does not imply certainty. Episode length includes timeouts. Equal training interactions do not equalize compute or tuning effort. Both layout and deadline changed from the original experiment, so their individual effects cannot be separated.
+
+Reference run on CPU with Python 3.12, NumPy 2.3.5, Gymnasium 1.4.0, PyTorch 2.9.1 and Stable-Baselines3 2.9.2.
+
+### Mean success across five seeds
+
+| Slip | Random | Q-learning | DQN | PPO |
+|---:|---:|---:|---:|---:|
+| 0% | 0.0% | 100.0% | 0.0% | 100.0% |
+| 10% | 0.0% | 99.8% | 0.0% | 97.8% |
+| 20% | 0.0% | 95.6% | 0.0% | 95.8% |
+| 30% | 0.0% | 74.6% | 0.2% | 74.6% |
+| 40% | 0.0% | 39.6% | 0.0% | 44.0% |
+| 50% | 0.0% | 13.0% | 0.0% | 14.8% |
+| 60% | 0.0% | 1.4% | 0.0% | 1.4% |
+| 70% | 0.0% | 0.0% | 0.0% | 0.0% |
+| 80% | 0.0% | 0.0% | 0.0% | 0.0% |
+
+Q-learning and PPO both reached 74.6% at 30% slip. DQN failed to reach the goal even without slips in this run. Its near-zero scores do not isolate sensitivity to noise. Check exploration and training budget before drawing conclusions about DQN.
 
 ## Structure
 
@@ -64,9 +101,9 @@ The Python source files are the maintained version of the project.
 - [x] Reproducible GridWorld and Q-learning baseline.
 - [x] Unit tests and CI configuration.
 - [x] Add an analysis script for CSV summaries and seed-level plots.
-- [ ] Run and independently verify experiments before reporting outcomes.
-- [ ] Add robust evaluation and uncertainty estimates.
-- [ ] Implement DQN and PPO with fair, matched experimental protocols.
+- [ ] Replicate the maze comparison on additional layouts.
+- [x] Add robust evaluation and uncertainty estimates.
+- [x] Evaluate Stable-Baselines3 DQN and PPO with matched interaction budgets.
 - [ ] Study observation noise, reward specification and unseen layouts.
 
 ## Author
