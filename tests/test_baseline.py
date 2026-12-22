@@ -61,4 +61,7 @@ def test_train_evaluates_multiple_conditions_and_final_checkpoint():
 def test_seeded_streams():
     a, b = make_rngs(101), make_rngs(101)
     for name in ("agent", "train", "eval"):
-        np.testing.assert_array_equal(a[name].integers(100, size=20), b[name].integers(100, size=20))
+        np.testing.assert_array_equal(
+            a[name].integers(100, size=20),
+            b[name].integers(100, size=20),
+        )
