@@ -4,6 +4,10 @@ A small, reproducible research project investigating how reinforcement-learning 
 
 The original 5×5 task measures learning over time. A [7×7 maze experiment](#maze-experiment) compares Q-learning, DQN, PPO and a random policy under a tighter deadline.
 
+![Success across nine slip levels for the original policies and DQN diagnostics](docs/maze.svg)
+
+The original DQN never reached the goal during training. Giving it distance feedback during training helped three of five seeds solve the clean maze. [See the diagnostic runs](#dqn-diagnostics) for the differences between training conditions.
+
 ## Question
 How much does a Q-learning agent trained with deterministic transitions degrade when evaluated with probabilistic action slips?
 
@@ -80,7 +84,25 @@ Reference run on CPU with Python 3.12, NumPy 2.3.5, Gymnasium 1.4.0, PyTorch 2.9
 | 70% | 0.0% | 0.0% | 0.0% | 0.0% |
 | 80% | 0.0% | 0.0% | 0.0% | 0.0% |
 
-Q-learning and PPO both reached 74.6% at 30% slip. DQN failed to reach the goal even without slips in this run. Its near-zero scores do not isolate sensitivity to noise. Check exploration and training budget before drawing conclusions about DQN.
+Q-learning and PPO both reached 74.6% at 30% slip. DQN failed to reach the goal even without slips in this run. Its near-zero scores do not isolate sensitivity to noise. 
+## DQN diagnostics
+
+All five configurations used 20,000 interactions per seed. Each evaluation used the original start, rewards and deadline. The [training logs and evaluation results](docs/dqn_study.csv) repeat the same training counts across slip rows for each seed. The first goal is blank if training never reached it.
+
+- **Original** reproduced all 45 original DQN measurements. No training episode reached the goal in any seed.
+- **Revised** updated the target every 100 steps, used a learning rate of 0.001 and decayed exploration over 60% of training to 0.1. Training still recorded zero goals.
+- **Mixed** used the revised settings and sampled a uniform nonterminal starting cell half the time. Each seed reached the goal 15–83 times during training. None solved the clean evaluation from the original start.
+- **Linear Q head** removed the hidden layers and raised the learning rate to 0.01 with mixed starts. Clean success remained zero. Both changes were made together.
+- **DQN + map hint** kept the original start and revised settings. A shortest-path search supplied a training bonus of 0.1 times the reduction in remaining distance. This uses privileged map information. Three of five policies solved the clean maze. Mean success reached 77% at 20% slip and 64.8% at 30% slip. Slips can move a stuck policy out of a loop.
+
+These exploratory runs reuse the same five seeds. The map-assisted result does not establish an improvement under the original training conditions.
+
+```bash
+# Regenerate the chart from the checked-in measurements
+python experiments/maze_chart.py
+# With Stable-Baselines3 installed, retrain into results/stress/dqn_study.csv
+python -m rrl.dqn_study
+```
 
 ## Structure
 
