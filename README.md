@@ -1,22 +1,8 @@
 # Robust Reinforcement Learning under Environmental Uncertainty
 
-A small, reproducible research project investigating how reinforcement-learning policies behave when their environments become stochastic.
+How often can a trained agent finish a maze when a move sends it sideways? In a 7×7 maze with a 36-move limit, Q-learning and PPO both succeeded in 100% of trials without slips and 74.6% at 30% slip.
 
-The original 5×5 task measures learning over time. A [7×7 maze experiment](#maze-experiment) compares Q-learning, DQN, PPO and a random policy under a tighter deadline.
-
-![Success across nine slip levels for the original policies and DQN diagnostics](docs/maze.svg)
-
-The original DQN never reached the goal during training. Giving it distance feedback during training helped three of five seeds solve the clean maze. [See the diagnostic runs](#dqn-diagnostics) for the differences between training conditions.
-
-## Question
-How much does a Q-learning agent trained with deterministic transitions degrade when evaluated with probabilistic action slips?
-
-## Implemented
-- Discrete GridWorld with walls, configurable rewards, episode time limits and stochastic actions.
-- Tabular epsilon-greedy Q-learning.
-- Separation of training from greedy evaluation.
-- Multiple seeds and CSV checkpoints across test-time slip conditions.
-- Unit tests and GitHub Actions for reproducibility.
+[Run locally](#run-locally) · [Maze results](#maze-experiment) · [DQN diagnostics](#dqn-diagnostics)
 
 ## Run locally
 Requires Python 3.11+.
@@ -34,7 +20,7 @@ python experiments/run_q_learning.py
 
 The experiment produces `results/raw/q_learning.csv`, with one row per evaluation checkpoint, seed and slip condition. The maze experiment writes to a separate directory.
 
-## Analyze real experimental data
+### Plot the 5×5 results
 
 After running the experiment, create seed-level summaries and plots:
 
@@ -42,7 +28,7 @@ After running the experiment, create seed-level summaries and plots:
 python experiments/analyze_results.py
 ```
 
-This produces `results/figures/summary.csv`, `learning_curves.png`, and `robustness_by_slip.png`. Error bars represent **standard deviation across seeds**, not confidence intervals. Figures are generated from the actual experiment CSV; they are not example outcomes.
+This produces `results/figures/summary.csv`, `learning_curves.png`, and `robustness_by_slip.png`. Error bars represent **standard deviation across seeds**, not confidence intervals.
 
 ## Original 5×5 evaluation
 The training environment has slip probability 0. Evaluation uses the same map with slip probabilities 0, 0.1, 0.2 and 0.3. We report success rate, average episode return and episode length for each condition. This is a **transition-robustness test**, not evidence of generalization to unseen maps.
@@ -84,7 +70,8 @@ Reference run on CPU with Python 3.12, NumPy 2.3.5, Gymnasium 1.4.0, PyTorch 2.9
 | 70% | 0.0% | 0.0% | 0.0% | 0.0% |
 | 80% | 0.0% | 0.0% | 0.0% | 0.0% |
 
-Q-learning and PPO both reached 74.6% at 30% slip. DQN failed to reach the goal even without slips in this run. Its near-zero scores do not isolate sensitivity to noise. 
+Q-learning and PPO both reached 74.6% at 30% slip. DQN failed to reach the goal even without slips in this run. Its near-zero scores do not isolate sensitivity to noise.
+
 ## DQN diagnostics
 
 All five configurations used 20,000 interactions per seed. Each evaluation used the original start, rewards and deadline. The [training logs and evaluation results](docs/dqn_study.csv) repeat the same training counts across slip rows for each seed. The first goal is blank if training never reached it.
@@ -114,21 +101,19 @@ python -m rrl.dqn_study
 | `src/rrl/seeding.py` | Reproducible random streams |
 | `configs/q_learning.yaml` | Experiment settings |
 | `experiments/run_q_learning.py` | Multi-seed experiment |
+| `src/rrl/stress.py` | Maze comparison |
+| `src/rrl/dqn_study.py` | DQN training diagnostics |
 | `tests/` | Regression tests |
 | `docs/research_plan.md` | Research goals, limitations and future work |
 
-The Python source files are the maintained version of the project.
-
-## Roadmap
-- [x] Reproducible GridWorld and Q-learning baseline.
-- [x] Unit tests and CI configuration.
-- [x] Add an analysis script for CSV summaries and seed-level plots.
-- [ ] Replicate the maze comparison on additional layouts.
-- [x] Add robust evaluation and uncertainty estimates.
-- [x] Evaluate Stable-Baselines3 DQN and PPO with matched interaction budgets.
-- [ ] Study observation noise, reward specification and unseen layouts.
-
 ## Author
+
 Dorsa Dastyafteh · Computer Science and Data Analysis, University of Messina.
 
-This independent learning and research portfolio project is separate from ongoing thesis work on seismic time-series clustering. See the [research protocol](docs/research_plan.md) for experimental details.
+## Project updates
+
+The benchmark now includes the 5×5 learning curves, a 7×7 comparison across nine slip levels, and five DQN training configurations. The map-assisted variant used extra information during training. It solved the maze without slips in three of five runs.
+
+![Success across nine slip levels for the original policies and DQN diagnostics](docs/maze.svg)
+
+The experiments cover changes in movement on familiar maps. Performance on unseen layouts remains an open question. See the [research protocol](docs/research_plan.md).
